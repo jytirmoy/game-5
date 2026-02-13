@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Car Racing Game</title>
+<style>
+  body { margin:0; background:#666; text-align:center; font-family:sans-serif; }
+  canvas { display:block; margin:0 auto; touch-action: none; background:#444; }
+  h2,p { margin:5px; color:white; }
+</style>
+</head>
+<body>
+<h2>Advanced Car Racing Game</h2>
+<p>Swipe or tap left/right to move. Avoid red cars!</p>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Responsive canvas
+function resizeCanvas(){
+    canvas.width = window.innerWidth < 400 ? window.innerWidth : 400;
+    canvas.height = window.innerHeight < 600 ? window.innerHeight-100 : 600;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+
+// Player car
+let car = { x: WIDTH/2-25, y: HEIGHT-120, width:50, height:100, speed:5 };
+
+// Enemy cars
+let enemies = [];
+const enemyCount = 3;
+for(let i=0;i<enemyCount;i++){
+    enemies.push({ x: Math.random()*(WIDTH-50), y: -100 - i*200, width:50, height:100, speed:5 });
+}
+
+let score = 0;
+let level = 1;
+
+// Touch controls
+canvas.addEventListener("touchstart", e=>{
+    let touchX = e.touches[0].clientX;
+    if(touchX < WIDTH/2) car.x -= car.speed*5;
+    else car.x += car.speed*5;
+});
+
+// Keyboard fallback
+let leftPressed = false, rightPressed = false;
+document.addEventListener("keydown", e=>{
+    if(e.key==="ArrowLeft") leftPressed=true;
+    if(e.key==="ArrowRight") rightPressed=true;
+});
+document.addEventListener("keyup", e=>{
+    if(e.key==="ArrowLeft") leftPressed=false;
+    if(e.key==="ArrowRight") rightPressed=false;
+});
+
+// Road background
+let roadY = 0;
+const roadSpeed = 5;
+
+// Collision
+function isCollision(a,b){
+    return a.x < b.x+b.width &&
+           a.x+a.width > b.x &&
+           a.y < b.y+b.height &&
+           a.y+a.height > b.y;
+}
+
+// Draw road lines
+function drawRoad(){
+    ctx.fillStyle="#555";
+    ctx.fillRect(0,0,WIDTH,HEIGHT);
+
+    ctx.strokeStyle="white";
+    ctx.lineWidth=4;
+    for(let i=0;i<HEIGHT;i+=40){
+        ctx.beginPath();
+        ctx.moveTo(WIDTH/2-2, (i+roadY)%40);
+        ctx.lineTo(WIDTH/2-2, (i+10+roadY)%40);
+        ctx.stroke();
+    }
+}
+
+// Game loop
+function gameLoop(){
+    roadY += roadSpeed;
+    ctx.clearRect(0,0,WIDTH,HEIGHT);
+    drawRoad();
+
+    // Move player
+    if(leftPressed && car.x>0) car.x -= car.speed;
+    if(rightPressed && car.x<WIDTH-car.width) car.x += car.speed;
+
+    // Move enemies
+    enemies.forEach(enemy=>{
+        enemy.y += enemy.speed;
+        if(enemy.y > HEIGHT){
+            enemy.y = -100;
+            enemy.x = Math.random()*(WIDTH-enemy.width);
+            score += 1;
+
+            // Level up every 5 points
+            if(score % 5 === 0){
+                level += 1;
+                enemies.forEach(e=> e.speed += 1);
+            }
+        }
+    });
+
+    // Draw player
+    ctx.fillStyle="blue";
+    ctx.fillRect(car.x, car.y, car.width, car.height);
+
+    // Draw enemies
+    ctx.fillStyle="red";
+    enemies.forEach(enemy=>{
+        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+    });
+
+    // Draw score & level
+    ctx.fillStyle="white";
+    ctx.font="20px Arial";
+    ctx.fillText("Score: "+score,10,30);
+    ctx.fillText("Level: "+level,WIDTH-90,30);
+
+    // Check collision
+    enemies.forEach(enemy=>{
+        if(isCollision(car,enemy)){
+            alert("Game Over! Score: "+score+" Level: "+level);
+            document.location.reload();
+        }
+    });
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Start game
+gameLoop();
+</script>
+</body>
+</html>
